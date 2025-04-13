@@ -222,7 +222,7 @@ const SettingsPage = () => {
             </div>
             
             <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
-              <p>WorkDex • Version 1.0.0</p>
+              <p>WorkDex • Version 1.0.0 - Made by Shrey and Diya</p>
               <p className="mt-1">© 2025 WorkDex Inc. All rights reserved.</p>
             </div>
           </div>
