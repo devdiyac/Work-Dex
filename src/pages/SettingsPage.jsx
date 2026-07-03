@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { useStore } from '../store/store';
 import { 
   FaSun, FaMoon, FaBell, FaVolumeUp, 
-  FaDatabase, FaSyncAlt, FaTrash, FaQuestion
+  FaDatabase, FaSyncAlt, FaTrash, FaQuestion,
+  FaSignOutAlt, FaUser
 } from 'react-icons/fa';
 
 const SettingsPage = () => {
@@ -12,7 +13,9 @@ const SettingsPage = () => {
     toggleDarkMode, 
     settings,
     toggleSounds,
-    toggleNotifications
+    toggleNotifications,
+    user,
+    logout
   } = useStore();
   
   // Settings states that aren't in the store yet
@@ -184,6 +187,42 @@ const SettingsPage = () => {
                   />
                 </button>
               </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Account / Authentication Settings */}
+        <motion.div 
+          variants={itemVariants}
+          className="mb-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden"
+        >
+          <div className="px-6 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+            <h2 className="text-lg font-semibold">Account</h2>
+          </div>
+          
+          <div className="p-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-full mr-3">
+                  <FaUser className="text-indigo-500" />
+                </div>
+                <div>
+                  <h3 className="text-gray-800 dark:text-white font-medium">
+                    Logged in as
+                  </h3>
+                  <p className="text-sm font-bold text-gray-500 dark:text-gray-400">
+                    {user?.username || 'Guest'}
+                  </p>
+                </div>
+              </div>
+              
+              <button 
+                onClick={logout}
+                className="flex items-center justify-center space-x-2 py-2 px-4 bg-rose-500 hover:bg-rose-600 active:bg-rose-700 text-white font-semibold rounded-lg shadow-sm hover:shadow transition-all"
+              >
+                <FaSignOutAlt />
+                <span>Log Out</span>
+              </button>
             </div>
           </div>
         </motion.div>

@@ -1,299 +1,267 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { v4 as uuidv4 } from 'uuid';
 import { playSound } from '../utils/soundUtils';
+import api from '../utils/api';
 
-// Mock data for initial state
-const mockTasks = [
-  {
-    id: '1',
-    title: 'Complete Project Proposal',
-    description: 'Finish the proposal for the new client project',
-    category: 'Work',
-    dueDate: '2025-04-05',
-    priority: 'high',
-    completed: false,
-    createdAt: '2025-03-28T10:00:00.000Z'
-  },
-  {
-    id: '2',
-    title: 'Grocery Shopping',
-    description: 'Buy fruits, vegetables, and snacks',
-    category: 'Personal',
-    dueDate: '2025-04-01',
-    priority: 'medium',
-    completed: false,
-    createdAt: '2025-03-28T11:30:00.000Z'
-  },
-  {
-    id: '3',
-    title: 'Study React Hooks',
-    description: 'Learn about useEffect, useMemo, and useCallback',
-    category: 'Study',
-    dueDate: '2025-04-03',
-    priority: 'high',
-    completed: false,
-    createdAt: '2025-03-29T09:15:00.000Z'
-  },
-  {
-    id: '4',
-    title: 'Morning Jog',
-    description: 'Run for 30 minutes in the park',
-    category: 'Health',
-    dueDate: '2025-03-30',
-    priority: 'low',
-    completed: true,
-    createdAt: '2025-03-27T18:45:00.000Z'
+// Create a helper to sync stats & settings
+const syncStatsHelper = async (stats) => {
+  try {
+    await api.put('/user/stats', stats);
+  } catch (e) {
+    console.error('Failed to sync stats to database:', e);
   }
-];
+};
 
-// Initial study subjects
-const initialStudySubjects = [
-  {
-    id: uuidv4(),
-    name: 'Mathematics',
-    color: 'blue',
-    icon: 'calculator',
-    totalMinutes: 60,
-    lastStudied: '2025-03-25T10:00:00.000Z'
-  },
-  {
-    id: uuidv4(),
-    name: 'Computer Science',
-    color: 'purple',
-    icon: 'laptop',
-    totalMinutes: 45,
-    lastStudied: '2025-03-27T15:30:00.000Z'
-  },
-  {
-    id: uuidv4(),
-    name: 'Physics',
-    color: 'green',
-    icon: 'atom',
-    totalMinutes: 30,
-    lastStudied: '2025-03-26T09:15:00.000Z'
+const syncSettingsHelper = async (settings) => {
+  try {
+    await api.put('/user/settings', settings);
+  } catch (e) {
+    console.error('Failed to sync settings to database:', e);
   }
-];
-
-// Initial study notes
-const initialStudyNotes = [
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[0].id,
-    title: 'Calculus Formulas',
-    content: 'Integration by parts: ∫u(x)v′(x)dx = u(x)v(x) − ∫v(x)u′(x)dx',
-    createdAt: '2025-03-25T10:30:00.000Z',
-    updatedAt: '2025-03-25T10:30:00.000Z',
-    important: true
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[0].id,
-    title: 'Limit Rules',
-    content: 'Basic limit rules:\n1. lim(x→a) [f(x) + g(x)] = lim(x→a) f(x) + lim(x→a) g(x)\n2. lim(x→a) [f(x) × g(x)] = lim(x→a) f(x) × lim(x→a) g(x)',
-    createdAt: '2025-03-26T09:15:00.000Z',
-    updatedAt: '2025-03-26T09:15:00.000Z',
-    important: false
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[0].id,
-    title: 'Derivative Shortcuts',
-    content: 'Power Rule: d/dx(x^n) = nx^(n-1)\nExponential: d/dx(e^x) = e^x\nLogarithmic: d/dx(ln(x)) = 1/x',
-    createdAt: '2025-03-27T14:20:00.000Z',
-    updatedAt: '2025-03-27T14:20:00.000Z',
-    important: false
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[1].id,
-    title: 'React Hooks Summary',
-    content: 'useState: For state management\nuseEffect: For side effects\nuseContext: For context API\nuseReducer: For complex state logic',
-    createdAt: '2025-03-27T16:00:00.000Z',
-    updatedAt: '2025-03-27T16:00:00.000Z',
-    important: true
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[1].id,
-    title: 'JavaScript Array Methods',
-    content: 'map(): Transform elements and return new array\nfilter(): Return elements that pass condition\nreduce(): Accumulate values\nfind(): Return first element that passes condition',
-    createdAt: '2025-03-28T11:45:00.000Z',
-    updatedAt: '2025-03-28T11:45:00.000Z',
-    important: true
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[1].id,
-    title: 'CSS Flexbox Properties',
-    content: 'display: flex\njustify-content: space-between\nalign-items: center\nflex-direction: column',
-    createdAt: '2025-03-29T08:30:00.000Z',
-    updatedAt: '2025-03-29T08:30:00.000Z',
-    important: false
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[2].id,
-    title: 'Newton\'s Laws',
-    content: '1. An object at rest stays at rest unless acted upon by a force\n2. F = ma\n3. For every action, there is an equal and opposite reaction',
-    createdAt: '2025-03-26T13:20:00.000Z',
-    updatedAt: '2025-03-26T13:20:00.000Z',
-    important: true
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[2].id,
-    title: 'Equations of Motion',
-    content: 'v = u + at\ns = ut + (1/2)at²\nv² = u² + 2as\nwhere v=final velocity, u=initial velocity, a=acceleration, t=time, s=displacement',
-    createdAt: '2025-03-27T10:15:00.000Z',
-    updatedAt: '2025-03-27T10:15:00.000Z',
-    important: false
-  },
-  {
-    id: uuidv4(),
-    subjectId: initialStudySubjects[2].id,
-    title: 'Energy Formulas',
-    content: 'Kinetic Energy: KE = (1/2)mv²\nPotential Energy: PE = mgh\nWork: W = F×d×cos(θ)',
-    createdAt: '2025-03-28T09:40:00.000Z',
-    updatedAt: '2025-03-28T09:40:00.000Z',
-    important: false
-  }
-];
-
-// Create mock data for initial subjects and notes
-const mockSubjects = [
-  {
-    id: 'subject-1',
-    name: 'Mathematics',
-    totalMinutes: 120,
-    lastStudied: new Date().toISOString()
-  },
-  {
-    id: 'subject-2',
-    name: 'Computer Science',
-    totalMinutes: 90,
-    lastStudied: new Date().toISOString()
-  }
-];
-
-const mockNotes = [
-  {
-    id: 'note-1',
-    subjectId: 'subject-1',
-    content: 'Remember the quadratic formula: x = (-b ± √(b² - 4ac)) / 2a',
-    important: true,
-    timestamp: new Date().toISOString()
-  },
-  {
-    id: 'note-2',
-    subjectId: 'subject-1',
-    content: 'Differentiation rules to review:\n- Power rule\n- Product rule\n- Quotient rule\n- Chain rule',
-    important: false,
-    timestamp: new Date().toISOString()
-  },
-  {
-    id: 'note-3',
-    subjectId: 'subject-2',
-    content: 'Big O notation reference:\nO(1) - Constant\nO(log n) - Logarithmic\nO(n) - Linear\nO(n log n) - Linearithmic\nO(n²) - Quadratic\nO(2^n) - Exponential',
-    important: true,
-    timestamp: new Date().toISOString()
-  },
-  {
-    id: 'note-4',
-    subjectId: 'subject-1',
-    content: 'Integration techniques:\n- Substitution\n- Integration by parts\n- Partial fractions\n- Trigonometric substitution',
-    important: false,
-    timestamp: new Date(Date.now() - 3600000).toISOString() // 1 hour ago
-  },
-  {
-    id: 'note-5',
-    subjectId: 'subject-2',
-    content: 'React component lifecycle:\n1. Mounting: constructor → render → componentDidMount\n2. Updating: render → componentDidUpdate\n3. Unmounting: componentWillUnmount',
-    important: true,
-    timestamp: new Date(Date.now() - 7200000).toISOString() // 2 hours ago
-  },
-  {
-    id: 'note-6',
-    subjectId: 'subject-2',
-    content: 'CSS Grid layout basics:\ndisplay: grid;\ngrid-template-columns: repeat(3, 1fr);\ngrid-gap: 10px;\ngrid-auto-rows: minmax(100px, auto);',
-    important: false,
-    timestamp: new Date(Date.now() - 10800000).toISOString() // 3 hours ago
-  }
-];
-
-// Initial reminders data
-const initialReminders = [
-  {
-    id: uuidv4(),
-    title: "Mom's Birthday",
-    date: "2025-05-15",
-    type: "birthday",
-    note: "Get flowers and chocolate cake",
-    repeat: "yearly"
-  },
-  {
-    id: uuidv4(),
-    title: "Wedding Anniversary",
-    date: "2025-06-22",
-    type: "event",
-    note: "Make dinner reservations at Le Bistro",
-    repeat: "yearly"
-  },
-  {
-    id: uuidv4(),
-    title: "Dentist Appointment",
-    date: "2025-04-10",
-    type: "event",
-    note: "Dr. Wilson at 2:30 PM",
-    repeat: "once"
-  }
-];
+};
 
 export const useStore = create(
   persist(
     (set, get) => ({
-      // Dark mode - set light mode as default
+      // Authentication state
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      authLoading: true,
+
+      // App data states
       darkMode: false,
-      toggleDarkMode: () => set(state => ({ darkMode: !state.darkMode })),
+      tasks: [],
+      studySessions: [],
+      subjects: [],
+      notes: [],
+      reminders: [],
       
-      // Tasks
-      tasks: mockTasks,
-      addTask: (task) => set(state => ({ 
-        tasks: [...state.tasks, { ...task, id: uuidv4() }],
-        stats: {
-          ...state.stats,
-          tasksCreated: state.stats.tasksCreated + 1
+      // Default Stats
+      stats: {
+        points: 0,
+        streak: 0,
+        tasksCompleted: 0,
+        tasksCreated: 0,
+        studyMinutes: 0,
+        level: 1,
+        lastCompletionDate: '',
+        focusMinutes: 0,
+        pomodoroSessions: 0,
+        studySessionsCompleted: 0
+      },
+
+      // Default Settings
+      settings: {
+        darkMode: false,
+        notificationsEnabled: true,
+        soundsEnabled: true,
+        dailyStudyGoal: 60,
+      },
+
+      // Helper methods for database synchronization
+      syncStats: async () => {
+        if (get().isAuthenticated) {
+          await syncStatsHelper(get().stats);
         }
-      })),
-      editTask: (updatedTask) => set(state => ({ 
-        tasks: state.tasks.map(task => 
-          task.id === updatedTask.id ? updatedTask : task
-        )
-      })),
-      deleteTask: (taskId) => set(state => ({ 
-        tasks: state.tasks.filter(task => task.id !== taskId)
-      })),
-      completeTask: (taskId) => {
+      },
+
+      syncSettings: async () => {
+        if (get().isAuthenticated) {
+          await syncSettingsHelper(get().settings);
+        }
+      },
+
+      // Auth actions
+      initializeAuth: async () => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          set({ isAuthenticated: false, authLoading: false });
+          return;
+        }
+        try {
+          const res = await api.get('/auth/me');
+          if (res.data.success) {
+            const { user, tasks, subjects, notes, studySessions, reminders } = res.data;
+            set({
+              user,
+              token,
+              isAuthenticated: true,
+              authLoading: false,
+              tasks: tasks.map(t => ({ ...t, id: t._id })),
+              subjects: subjects.map(s => ({ ...s, id: s._id })),
+              notes: notes.map(n => ({ ...n, id: n._id })),
+              studySessions: studySessions.map(ss => ({ ...ss, id: ss._id })),
+              reminders: reminders.map(r => ({ ...r, id: r._id })),
+              stats: user.stats || get().stats,
+              settings: user.settings || get().settings,
+              darkMode: user.settings?.darkMode ?? get().darkMode
+            });
+          } else {
+            localStorage.removeItem('token');
+            set({ user: null, token: null, isAuthenticated: false, authLoading: false });
+          }
+        } catch (e) {
+          console.error('Auth initialization failed:', e);
+          localStorage.removeItem('token');
+          set({ user: null, token: null, isAuthenticated: false, authLoading: false });
+        }
+      },
+
+      login: async (username, password) => {
+        set({ authLoading: true });
+        try {
+          const res = await api.post('/auth/login', { username, password });
+          if (res.data.success) {
+            const { token, user } = res.data;
+            localStorage.setItem('token', token);
+            set({
+              token,
+              user,
+              isAuthenticated: true,
+            });
+            await get().initializeAuth();
+            return { success: true };
+          }
+        } catch (e) {
+          set({ authLoading: false });
+          return { 
+            success: false, 
+            message: e.response?.data?.message || 'Login failed. Please check credentials.' 
+          };
+        }
+      },
+
+      register: async (username, password) => {
+        set({ authLoading: true });
+        try {
+          const res = await api.post('/auth/register', { username, password });
+          if (res.data.success) {
+            const { token, user } = res.data;
+            localStorage.setItem('token', token);
+            set({
+              token,
+              user,
+              isAuthenticated: true,
+            });
+            await get().initializeAuth();
+            return { success: true };
+          }
+        } catch (e) {
+          set({ authLoading: false });
+          return { 
+            success: false, 
+            message: e.response?.data?.message || 'Registration failed.' 
+          };
+        }
+      },
+
+      logout: () => {
+        localStorage.removeItem('token');
+        if (window.studyTimerInterval) {
+          clearInterval(window.studyTimerInterval);
+          window.studyTimerInterval = null;
+        }
+        set({
+          user: null,
+          token: null,
+          isAuthenticated: false,
+          authLoading: false,
+          tasks: [],
+          subjects: [],
+          notes: [],
+          studySessions: [],
+          reminders: [],
+          stats: {
+            points: 0,
+            streak: 0,
+            tasksCompleted: 0,
+            tasksCreated: 0,
+            studyMinutes: 0,
+            level: 1,
+            lastCompletionDate: '',
+            focusMinutes: 0,
+            pomodoroSessions: 0,
+            studySessionsCompleted: 0
+          },
+          settings: {
+            darkMode: false,
+            notificationsEnabled: true,
+            soundsEnabled: true,
+            dailyStudyGoal: 60
+          }
+        });
+      },
+
+      // Dark Mode toggle
+      toggleDarkMode: async () => {
+        const nextMode = !get().darkMode;
+        set({ darkMode: nextMode });
+        if (get().isAuthenticated) {
+          const newSettings = { ...get().settings, darkMode: nextMode };
+          set({ settings: newSettings });
+          await get().syncSettings();
+        }
+      },
+      
+      // Tasks actions
+      addTask: async (task) => {
+        try {
+          const res = await api.post('/tasks', task);
+          const newTask = { ...res.data.data, id: res.data.data._id };
+          set(state => ({ 
+            tasks: [...state.tasks, newTask],
+            stats: {
+              ...state.stats,
+              tasksCreated: state.stats.tasksCreated + 1
+            }
+          }));
+          await get().syncStats();
+        } catch (e) {
+          console.error('Failed to add task:', e);
+        }
+      },
+
+      editTask: async (updatedTask) => {
+        try {
+          const res = await api.put(`/tasks/${updatedTask.id}`, updatedTask);
+          const edited = { ...res.data.data, id: res.data.data._id };
+          set(state => ({ 
+            tasks: state.tasks.map(task => 
+              task.id === updatedTask.id ? edited : task
+            )
+          }));
+        } catch (e) {
+          console.error('Failed to edit task:', e);
+        }
+      },
+
+      deleteTask: async (taskId) => {
+        try {
+          await api.delete(`/tasks/${taskId}`);
+          set(state => ({ 
+            tasks: state.tasks.filter(task => task.id !== taskId)
+          }));
+        } catch (e) {
+          console.error('Failed to delete task:', e);
+        }
+      },
+
+      completeTask: async (taskId) => {
         const state = get();
         const task = state.tasks.find(t => t.id === taskId);
-        
         if (!task) return;
         
-        const wasCompleted = task.completed;
-        const isNowCompleted = !wasCompleted;
-        
+        const isNowCompleted = !task.completed;
         const updatedStats = { ...state.stats };
         
-        // Update stats
         if (isNowCompleted) {
           updatedStats.tasksCompleted += 1;
           updatedStats.points += task.priority === 'high' ? 10 : 
                                  task.priority === 'medium' ? 5 : 3;
           
-          // Play task completion sound if enabled
           playSound('taskComplete', state.settings.soundsEnabled);
           
-          // Check if we should update streak
           const today = new Date().toDateString();
           if (state.stats.lastCompletionDate !== today) {
             const yesterday = new Date();
@@ -301,243 +269,239 @@ export const useStore = create(
             const yesterdayString = yesterday.toDateString();
             
             if (state.stats.lastCompletionDate === yesterdayString) {
-              // Continuing streak
               updatedStats.streak += 1;
-            } else if (state.stats.lastCompletionDate !== today) {
-              // Streak broken, start new one
+            } else {
               updatedStats.streak = 1;
             }
-            
             updatedStats.lastCompletionDate = today;
           }
         } else {
-          // Task was uncompleted
           updatedStats.tasksCompleted = Math.max(0, updatedStats.tasksCompleted - 1);
           updatedStats.points -= task.priority === 'high' ? 10 : 
                                 task.priority === 'medium' ? 5 : 3;
         }
         
-        set({
-          tasks: state.tasks.map(t => 
-            t.id === taskId ? { ...t, completed: isNowCompleted } : t
-          ),
-          stats: updatedStats
-        });
-      },
-      
-      // Study Sessions
-      studySessions: [],
-      addStudySession: (session) => set(state => {
-        const updatedStats = { ...state.stats };
-        updatedStats.studyMinutes += session.duration;
-        updatedStats.points += Math.floor(session.duration / 5); // 1 point per 5 minutes
-        
-        // Update subject stats if a subject is selected
-        let updatedSubjects = [...state.studySubjects];
-        if (session.subjectId) {
-          updatedSubjects = updatedSubjects.map(subject => 
-            subject.id === session.subjectId 
-              ? { 
-                  ...subject, 
-                  totalMinutes: subject.totalMinutes + session.duration,
-                  lastStudied: new Date().toISOString()
-                } 
-              : subject
-          );
+        try {
+          const res = await api.put(`/tasks/${taskId}`, { completed: isNowCompleted });
+          const updatedTask = { ...res.data.data, id: res.data.data._id };
+          set({
+            tasks: state.tasks.map(t => 
+              t.id === taskId ? updatedTask : t
+            ),
+            stats: updatedStats
+          });
+          await get().syncStats();
+        } catch (e) {
+          console.error('Failed to toggle task completion:', e);
         }
-        
-        return {
-          studySessions: [...state.studySessions, session],
-          studySubjects: updatedSubjects,
-          stats: updatedStats
-        };
-      }),
-      
-      // Study Subjects
-      studySubjects: initialStudySubjects,
-      addStudySubject: (subject) => set(state => ({
-        studySubjects: [...state.studySubjects, {
-          ...subject,
-          id: uuidv4(),
-          totalMinutes: 0,
-          lastStudied: null
-        }]
-      })),
-      editStudySubject: (updatedSubject) => set(state => ({
-        studySubjects: state.studySubjects.map(subject =>
-          subject.id === updatedSubject.id ? updatedSubject : subject
-        )
-      })),
-      deleteStudySubject: (subjectId) => set(state => ({
-        studySubjects: state.studySubjects.filter(subject => subject.id !== subjectId),
-        // Also delete related notes
-        studyNotes: state.studyNotes.filter(note => note.subjectId !== subjectId)
-      })),
-      
-      // Study Notes
-      studyNotes: initialStudyNotes,
-      addStudyNote: (note) => set(state => ({
-        studyNotes: [...state.studyNotes, {
-          ...note,
-          id: uuidv4(),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }]
-      })),
-      editStudyNote: (updatedNote) => set(state => ({
-        studyNotes: state.studyNotes.map(note =>
-          note.id === updatedNote.id 
-            ? { ...updatedNote, updatedAt: new Date().toISOString() } 
-            : note
-        )
-      })),
-      deleteStudyNote: (noteId) => set(state => ({
-        studyNotes: state.studyNotes.filter(note => note.id !== noteId)
-      })),
-      toggleImportantNote: (noteId) => set(state => ({
-        studyNotes: state.studyNotes.map(note =>
-          note.id === noteId 
-            ? { ...note, important: !note.important, updatedAt: new Date().toISOString() } 
-            : note
-        )
-      })),
-      
-      // User Stats & Achievements
-      stats: {
-        points: 45,
-        streak: 3,
-        tasksCompleted: 12,
-        tasksCreated: 16,
-        studyMinutes: 120,
-        level: 2,
-        lastCompletionDate: new Date().toDateString(),
-        focusMinutes: 100,
-        pomodoroSessions: 4,
-        studySessionsCompleted: 0
       },
       
-      // Function to update focus time when a Pomodoro session is completed
-      addFocusTime: (minutes, sessionType) => set((state) => {
-        // Only count focus time for pomodoro sessions, not breaks
-        const isPomodoro = sessionType === 'pomodoro';
-        const pointsEarned = isPomodoro ? Math.floor(minutes / 5) : 0; // 1 point per 5 minutes of focus
-        
-        return {
-          stats: {
-            ...state.stats,
-            focusMinutes: state.stats.focusMinutes + (isPomodoro ? minutes : 0),
-            studyMinutes: state.stats.studyMinutes + (isPomodoro ? minutes : 0),
-            pomodoroSessions: state.stats.pomodoroSessions + (isPomodoro ? 1 : 0),
-            points: state.stats.points + pointsEarned,
-            // Level up if points exceed threshold (50 points per level + 50 additional per level)
-            level: Math.floor(state.stats.points / (50 + 50 * state.stats.level)) + 1
+      // Study Sessions actions
+      studySessions: [],
+      addStudySession: async (session) => {
+        try {
+          const res = await api.post('/study/sessions', session);
+          const newSession = { ...res.data.data, id: res.data.data._id };
+          
+          const state = get();
+          const updatedStats = { ...state.stats };
+          updatedStats.studyMinutes += session.duration;
+          updatedStats.points += Math.floor(session.duration / 5);
+          
+          let updatedSubjects = [...state.subjects];
+          if (session.subjectId) {
+            const subject = state.subjects.find(s => s.id === session.subjectId);
+            if (subject) {
+              const newMin = subject.totalMinutes + session.duration;
+              const subRes = await api.put(`/study/subjects/${session.subjectId}`, { 
+                totalMinutes: newMin,
+                lastStudied: new Date().toISOString()
+              });
+              const updatedSub = { ...subRes.data.data, id: subRes.data.data._id };
+              updatedSubjects = state.subjects.map(s => s.id === session.subjectId ? updatedSub : s);
+            }
           }
-        };
-      }),
-      
-      // Settings state
-      settings: {
-        darkMode: false,
-        notificationsEnabled: true,
-        soundsEnabled: true,
-        dailyStudyGoal: 60, // Default daily study goal in minutes
+          
+          set({
+            studySessions: [...state.studySessions, newSession],
+            subjects: updatedSubjects,
+            stats: updatedStats
+          });
+          await get().syncStats();
+        } catch (e) {
+          console.error('Failed to add study session:', e);
+        }
       },
-      toggleNotifications: () => set((state) => ({
-        settings: {
+      
+      // Study Subjects actions
+      addSubject: async (name) => {
+        try {
+          const res = await api.post('/study/subjects', { name });
+          const newSubject = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            subjects: [...state.subjects, newSubject]
+          }));
+        } catch (e) {
+          console.error('Failed to add study subject:', e);
+        }
+      },
+
+      editSubject: async (id, name) => {
+        try {
+          const res = await api.put(`/study/subjects/${id}`, { name });
+          const updatedSubject = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            subjects: state.subjects.map(subject => 
+              subject.id === id ? updatedSubject : subject
+            )
+          }));
+        } catch (e) {
+          console.error('Failed to edit study subject:', e);
+        }
+      },
+
+      deleteSubject: async (id) => {
+        try {
+          await api.delete(`/study/subjects/${id}`);
+          set(state => ({
+            subjects: state.subjects.filter(subject => subject.id !== id),
+            notes: state.notes.filter(note => note.subjectId !== id)
+          }));
+        } catch (e) {
+          console.error('Failed to delete study subject:', e);
+        }
+      },
+
+      updateSubjectStudyTime: async (id, minutes) => {
+        const state = get();
+        const subject = state.subjects.find(s => s.id === id);
+        if (!subject) return;
+        
+        try {
+          const res = await api.put(`/study/subjects/${id}`, {
+            totalMinutes: subject.totalMinutes + minutes,
+            lastStudied: new Date().toISOString()
+          });
+          const updatedSubject = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            subjects: state.subjects.map(sub => sub.id === id ? updatedSubject : sub)
+          }));
+        } catch (e) {
+          console.error('Failed to update subject study time:', e);
+        }
+      },
+      
+      // Study Notes actions
+      addNote: async (newNote) => {
+        try {
+          const res = await api.post('/study/notes', newNote);
+          const note = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            notes: [...state.notes, note]
+          }));
+        } catch (e) {
+          console.error('Failed to add study note:', e);
+        }
+      },
+
+      editNote: async (id, content) => {
+        try {
+          const res = await api.put(`/study/notes/${id}`, { content });
+          const note = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            notes: state.notes.map(n => 
+              n.id === id ? note : n
+            )
+          }));
+        } catch (e) {
+          console.error('Failed to edit study note:', e);
+        }
+      },
+
+      deleteNote: async (id) => {
+        try {
+          await api.delete(`/study/notes/${id}`);
+          set(state => ({
+            notes: state.notes.filter(note => note.id !== id)
+          }));
+        } catch (e) {
+          console.error('Failed to delete study note:', e);
+        }
+      },
+
+      toggleNoteImportance: async (id) => {
+        try {
+          const res = await api.put(`/study/notes/${id}/toggle-important`);
+          const note = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            notes: state.notes.map(n => 
+              n.id === id ? note : n
+            )
+          }));
+        } catch (e) {
+          console.error('Failed to toggle note importance:', e);
+        }
+      },
+      
+      // Focus time logs
+      addFocusTime: async (minutes, sessionType) => {
+        const state = get();
+        const isPomodoro = sessionType === 'pomodoro';
+        const pointsEarned = isPomodoro ? Math.floor(minutes / 5) : 0;
+        
+        const updatedStats = {
+          ...state.stats,
+          focusMinutes: state.stats.focusMinutes + (isPomodoro ? minutes : 0),
+          studyMinutes: state.stats.studyMinutes + (isPomodoro ? minutes : 0),
+          pomodoroSessions: state.stats.pomodoroSessions + (isPomodoro ? 1 : 0),
+          points: state.stats.points + pointsEarned,
+        };
+        
+        updatedStats.level = Math.floor(updatedStats.points / (50 + 50 * state.stats.level)) + 1;
+        
+        set({ stats: updatedStats });
+        await get().syncStats();
+      },
+      
+      // Settings changes sync
+      toggleNotifications: async () => {
+        const state = get();
+        const newSettings = {
           ...state.settings,
           notificationsEnabled: !state.settings.notificationsEnabled,
-        }
-      })),
-      toggleSounds: () => set((state) => ({
-        settings: {
+        };
+        set({ settings: newSettings });
+        await get().syncSettings();
+      },
+
+      toggleSounds: async () => {
+        const state = get();
+        const newSettings = {
           ...state.settings,
           soundsEnabled: !state.settings.soundsEnabled,
-        }
-      })),
-      updateDailyStudyGoal: (minutes) => set((state) => ({
-        settings: {
+        };
+        set({ settings: newSettings });
+        await get().syncSettings();
+      },
+
+      updateDailyStudyGoal: async (minutes) => {
+        const state = get();
+        const newSettings = {
           ...state.settings,
           dailyStudyGoal: minutes,
-        }
-      })),
-      
-      // Study subjects state
-      subjects: mockSubjects,
-      addSubject: (name) => set((state) => ({
-        subjects: [
-          ...state.subjects,
-          {
-            id: `subject-${Date.now()}`,
-            name,
-            totalMinutes: 0,
-            lastStudied: null
-          }
-        ]
-      })),
-      editSubject: (id, name) => set((state) => ({
-        subjects: state.subjects.map(subject => 
-          subject.id === id ? { ...subject, name } : subject
-        )
-      })),
-      deleteSubject: (id) => set((state) => ({
-        subjects: state.subjects.filter(subject => subject.id !== id),
-        // Also delete all notes associated with this subject
-        notes: state.notes.filter(note => note.subjectId !== id)
-      })),
-      updateSubjectStudyTime: (id, minutes) => set((state) => ({
-        subjects: state.subjects.map(subject => 
-          subject.id === id 
-            ? { 
-                ...subject, 
-                totalMinutes: subject.totalMinutes + minutes,
-                lastStudied: new Date().toISOString()
-              } 
-            : subject
-        )
-      })),
-      
-      // Study notes state
-      notes: mockNotes,
-      addNote: (newNote) => set((state) => ({
-        notes: [
-          ...state.notes,
-          {
-            ...newNote,
-            id: `note-${Date.now()}`
-          }
-        ]
-      })),
-      editNote: (id, content) => set((state) => ({
-        notes: state.notes.map(note => 
-          note.id === id 
-            ? { 
-                ...note, 
-                content,
-                timestamp: new Date().toISOString()
-              } 
-            : note
-        )
-      })),
-      deleteNote: (id) => set((state) => ({
-        notes: state.notes.filter(note => note.id !== id)
-      })),
-      toggleNoteImportance: (id) => set((state) => ({
-        notes: state.notes.map(note => 
-          note.id === id ? { ...note, important: !note.important } : note
-        )
-      })),
+        };
+        set({ settings: newSettings });
+        await get().syncSettings();
+      },
       
       // Persistent Study Timer state
-      activeStudySession: null, // Current active study session
-      studySessionStartTime: null, // When the session started
-      studySessionGoal: 25, // Goal in minutes for the session
+      activeStudySession: null,
+      studySessionStartTime: null,
+      studySessionGoal: 25,
       
-      // Start a study session
       startStudySession: (subject, goalMinutes = 25) => set((state) => {
-        // Create a recurring interval to dispatch timer events
         const startTime = new Date();
         
-        // Set up global interval (this will continue even when navigating)
         if (window.studyTimerInterval) {
           clearInterval(window.studyTimerInterval);
         }
@@ -546,7 +510,6 @@ export const useStore = create(
           const now = new Date();
           const seconds = Math.floor((now - startTime) / 1000);
           
-          // Dispatch event for any listening components
           window.dispatchEvent(new CustomEvent('study-timer-tick', {
             detail: {
               subject,
@@ -557,13 +520,10 @@ export const useStore = create(
             }
           }));
           
-          // Check if goal reached
           const minutesElapsed = Math.floor(seconds / 60);
           if (minutesElapsed >= goalMinutes) {
-            // Get the current state to access stopStudySession
             const currentState = get();
             
-            // Notify goal reached
             window.dispatchEvent(new CustomEvent('study-goal-reached', {
               detail: {
                 subject,
@@ -572,13 +532,9 @@ export const useStore = create(
               }
             }));
             
-            // Play study goal completion sound if enabled
             playSound('studyGoalComplete', currentState.settings.soundsEnabled);
-            
-            // Automatically stop the study session
             currentState.stopStudySession();
             
-            // Update study sessions completed count
             set(state => ({
               stats: {
                 ...state.stats,
@@ -588,7 +544,6 @@ export const useStore = create(
           }
         }, 1000);
         
-        // Notify that study has started
         window.dispatchEvent(new CustomEvent('study-session-started', {
           detail: {
             subject,
@@ -604,13 +559,12 @@ export const useStore = create(
         };
       }),
       
-      // Stop the current study session
-      stopStudySession: () => set((state) => {
+      stopStudySession: async () => {
+        const state = get();
         if (!state.activeStudySession || !state.studySessionStartTime) {
-          return state;
+          return;
         }
         
-        // Clear the global interval
         if (window.studyTimerInterval) {
           clearInterval(window.studyTimerInterval);
           window.studyTimerInterval = null;
@@ -619,78 +573,115 @@ export const useStore = create(
         const endTime = new Date();
         const minutesStudied = Math.max(1, Math.floor((endTime - state.studySessionStartTime) / (1000 * 60)));
         
-        // Update subject study time
-        const updatedSubjects = state.subjects.map(subject => 
-          subject.id === state.activeStudySession.id 
-            ? { 
-                ...subject, 
-                totalMinutes: subject.totalMinutes + minutesStudied,
-                lastStudied: new Date().toISOString()
-              } 
-            : subject
-        );
-        
-        // Notify that study has ended
-        window.dispatchEvent(new CustomEvent('study-session-ended', {
-          detail: {
-            subject: state.activeStudySession,
-            startTime: state.studySessionStartTime,
-            endTime,
-            minutesStudied
+        try {
+          const res = await api.post('/study/sessions', {
+            subjectId: state.activeStudySession.id,
+            duration: minutesStudied
+          });
+          const newSession = { ...res.data.data, id: res.data.data._id };
+          
+          const subject = state.subjects.find(s => s.id === state.activeStudySession.id);
+          let updatedSubjects = [...state.subjects];
+          if (subject) {
+            const subRes = await api.put(`/study/subjects/${state.activeStudySession.id}`, {
+              totalMinutes: subject.totalMinutes + minutesStudied,
+              lastStudied: new Date().toISOString()
+            });
+            const updatedSub = { ...subRes.data.data, id: subRes.data.data._id };
+            updatedSubjects = state.subjects.map(s => s.id === state.activeStudySession.id ? updatedSub : s);
           }
-        }));
-        
-        return {
-          subjects: updatedSubjects,
-          activeStudySession: null,
-          studySessionStartTime: null,
-          // Don't reset the goal so it remembers the last used value
-          stats: {
-            ...state.stats,
-            studySessionsCompleted: (state.stats.studySessionsCompleted || 0) + 1
-          }
-        };
-      }),
+          
+          window.dispatchEvent(new CustomEvent('study-session-ended', {
+            detail: {
+              subject: state.activeStudySession,
+              startTime: state.studySessionStartTime,
+              endTime,
+              minutesStudied
+            }
+          }));
+          
+          set({
+            subjects: updatedSubjects,
+            activeStudySession: null,
+            studySessionStartTime: null,
+            studySessions: [...state.studySessions, newSession],
+            stats: {
+              ...state.stats,
+              studySessionsCompleted: (state.stats.studySessionsCompleted || 0) + 1,
+              studyMinutes: state.stats.studyMinutes + minutesStudied,
+              points: state.stats.points + Math.floor(minutesStudied / 5)
+            }
+          });
+          await get().syncStats();
+        } catch (e) {
+          console.error('Failed to log finished session:', e);
+          set({
+            activeStudySession: null,
+            studySessionStartTime: null
+          });
+        }
+      },
       
-      // Get elapsed time in seconds for the current study session
       getStudySessionElapsedTime: () => {
         const state = get();
         if (!state.activeStudySession || !state.studySessionStartTime) {
           return 0;
         }
-        
         const now = new Date();
         return Math.floor((now - state.studySessionStartTime) / 1000);
       },
 
-      // Reminders
-      reminders: initialReminders,
-      addReminder: (reminder) => set(state => ({
-        reminders: [...state.reminders, { ...reminder, id: uuidv4() }]
-      })),
-      editReminder: (updatedReminder) => set(state => ({
-        reminders: state.reminders.map(reminder => 
-          reminder.id === updatedReminder.id ? updatedReminder : reminder
-        )
-      })),
-      deleteReminder: (reminderId) => set(state => ({
-        reminders: state.reminders.filter(reminder => reminder.id !== reminderId)
-      })),
+      // Reminders actions
+      addReminder: async (reminder) => {
+        try {
+          const res = await api.post('/reminders', reminder);
+          const rem = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            reminders: [...state.reminders, rem]
+          }));
+        } catch (e) {
+          console.error('Failed to add reminder:', e);
+        }
+      },
+
+      editReminder: async (updatedReminder) => {
+        try {
+          const res = await api.put(`/reminders/${updatedReminder.id}`, updatedReminder);
+          const rem = { ...res.data.data, id: res.data.data._id };
+          set(state => ({
+            reminders: state.reminders.map(reminder => 
+              reminder.id === updatedReminder.id ? rem : reminder
+            )
+          }));
+        } catch (e) {
+          console.error('Failed to edit reminder:', e);
+        }
+      },
+
+      deleteReminder: async (reminderId) => {
+        try {
+          await api.delete(`/reminders/${reminderId}`);
+          set(state => ({
+            reminders: state.reminders.filter(reminder => reminder.id !== reminderId)
+          }));
+        } catch (e) {
+          console.error('Failed to delete reminder:', e);
+        }
+      },
     }),
     {
       name: 'todo-app-storage',
       partialize: (state) => ({
-        darkMode: state.darkMode,
-        tasks: state.tasks,
-        stats: state.stats,
-        studySessions: state.studySessions,
-        studySubjects: state.studySubjects,
-        studyNotes: state.studyNotes,
-        subjects: state.subjects,
-        notes: state.notes,
-        settings: state.settings,
-        reminders: state.reminders
+        token: state.token,
+        darkMode: state.darkMode
       })
     }
   )
-); 
+);
+
+// Listen to global 401 unauthorized logouts
+if (typeof window !== 'undefined') {
+  window.addEventListener('auth-unauthorized', () => {
+    useStore.getState().logout();
+  });
+}

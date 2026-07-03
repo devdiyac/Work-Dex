@@ -12,6 +12,9 @@ import AchievementsPage from "./pages/AchievementsPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import PomodoroPage from "./pages/PomodoroPage.jsx";
 import RemindersPage from "./pages/RemindersPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { useStore } from "./store/store";
 import { initAudioContext } from './utils/soundUtils';
 import "./App.css";
@@ -56,7 +59,16 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Layout />}>
+        {/* Authentication Routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Protected Dashboard Routes */}
+        <Route path="/" element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }>
           <Route index element={<TasksPage />} />
           <Route path="study" element={<StudyPage />} />
           <Route path="pomodoro" element={<PomodoroPage />} />
@@ -71,3 +83,4 @@ function App() {
 }
 
 export default App;
+
